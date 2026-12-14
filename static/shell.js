@@ -36,6 +36,12 @@
   me.onclick = () => pick("avatar"); cp.onclick = () => pick("couple");
   PIC.ready = PIC.refresh();
 
+  // ---- Logo: a rising line chart on a soft gradient tile (sidebar brand + browser tab icon) ----
+  const logo = (a, b) => `<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="lgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#lgA)"/><path d="M10 32l8-8 6 5 14-15" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.5 14H38v8.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="38" r="2.4" fill="#fff" opacity=".85"/><circle cx="20" cy="38" r="2.4" fill="#fff" opacity=".55"/><circle cx="28" cy="38" r="2.4" fill="#fff" opacity=".3"/></svg>`;
+  const mark = $(".brand-mark"); if (mark) { mark.style.background = "none"; mark.style.boxShadow = "none"; mark.innerHTML = logo("var(--accent)", "var(--secondary)").replace(/stop-color="(var\([^"]+\))"/g, 'style="stop-color:$1"'); }
+  document.querySelectorAll('link[rel~="icon"]').forEach((l) => l.remove());
+  const fav = document.createElement("link"); fav.rel = "icon"; fav.type = "image/svg+xml"; fav.href = "data:image/svg+xml," + encodeURIComponent(logo("#86b8e8", "#86d1b5")); document.head.appendChild(fav);
+
   // ---- Mobile: phone-width screens automatically get the mobile layout; the 📱 toggle can still force it on a desktop window ----
   const mq = matchMedia("(max-width: 900px)");
   const sync = () => document.body.classList.toggle("mobile-view", mq.matches || localStorage.getItem("mobile-view") === "1");

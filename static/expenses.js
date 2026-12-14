@@ -7,6 +7,7 @@
   const panel = $("#panel-expenses"), old = $("#panel-list"); if (!panel || !old) return;
   old.style.display = "none";
   const top = document.createElement("section"); top.id = "exp-top"; panel.prepend(top);
+  const mn = $(".month-nav"); if (mn) panel.prepend(mn); // month picker + Add button live at the top of the page
   const box = document.createElement("section"); box.id = "tx-new"; box.className = "card"; top.after(box);
   const viz = document.createElement("section"); viz.id = "exp-viz"; box.after(viz); let chart = null, ddOpen = false;
   const todayStr = () => new Date().toLocaleDateString("en-CA");

@@ -111,5 +111,5 @@
     if (e.key === "/") { e.preventDefault(); $('.tab[data-tab="overview"]').click(); setTimeout(() => $("#qa-text") && $("#qa-text").focus(), 400); }
   });
   window.addEventListener("load", () => setTimeout(() => $('.tab[data-tab="overview"]').click(), 50)); // land on Home
-  document.querySelectorAll('[data-tab="overview"]').forEach((b) => b.addEventListener("click", overview));
+  // Overview is rendered by overview.js
 })();
