@@ -17,12 +17,14 @@ from db import connect, db_path, init_schema
 import house
 import goals
 import cards
+import giftcards
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.register_blueprint(house.bp)
 app.register_blueprint(goals.bp)
 app.register_blueprint(cards.bp)
+app.register_blueprint(giftcards.bp)
 
 INCOME_FREQUENCIES = {"weekly", "bi_weekly", "semi_monthly", "monthly", "annually", "variable"}
 MAX_USERS = int(os.environ.get("MAX_USERS", "2"))
@@ -1767,8 +1769,8 @@ def _validate_tx_body(data: dict[str, Any], partial: bool) -> str | None:
             return "note is too long"
     if "payment_method" in data:
         pm = data.get("payment_method")
-        if pm not in ("cash", "debit", "credit"):
-            return "payment_method must be cash, debit, or credit"
+        if pm not in ("cash", "debit", "credit", "gift_card"):
+            return "payment_method must be cash, debit, credit, or gift_card"
     if "credit_card" in data:
         cc = str(data.get("credit_card", "")).strip()
         if len(cc) > 100:

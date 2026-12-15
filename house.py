@@ -49,6 +49,10 @@ def init_house_schema(conn: sqlite3.Connection) -> None:
         CREATE TABLE IF NOT EXISTS holdings (
             id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, account_id INTEGER NOT NULL, symbol TEXT NOT NULL,
             shares REAL NOT NULL, avg_cost REAL);
+        CREATE TABLE IF NOT EXISTS gift_cards (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, name TEXT NOT NULL, initial_amount REAL NOT NULL, expiry_date TEXT,
+            note TEXT NOT NULL DEFAULT '', voided_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+        CREATE TABLE IF NOT EXISTS gift_card_links (transaction_id INTEGER PRIMARY KEY, gift_card_id INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS card_meta (
             card_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, statement_day INTEGER, due_day INTEGER, credit_limit REAL, paid_due TEXT);
         CREATE TABLE IF NOT EXISTS card_photos (
@@ -135,13 +139,14 @@ def _person(db, uid: int, cur: str, sel: str = "") -> dict:
     spent: dict[str, float] = {}
     for r in db.execute(
         "SELECT substr(date,1,7) m, category, SUM(amount) a FROM transactions WHERE user_id=? "
-        "AND substr(date,1,7)>=? AND substr(date,1,7)<? GROUP BY m, category", (uid, start, cur)):
+        "AND substr(date,1,7)>=? AND substr(date,1,7)<? AND COALESCE(payment_method,'debit') <> 'gift_card' GROUP BY m, category", (uid, start, cur)):
         spent.setdefault(r["m"], 0.0)
         if r["category"] not in sav:  # savings-type categories (e.g. Joint Savings) count as saved, not spent
             spent[r["m"]] += r["a"]
     ms = {"s": 0.0, "v": 0.0}
-    for r in db.execute("SELECT category, SUM(amount) a FROM transactions WHERE user_id=? AND substr(date,1,7)=? GROUP BY category", (uid, sel or cur)):
+    for r in db.execute("SELECT category, SUM(amount) a FROM transactions WHERE user_id=? AND substr(date,1,7)=? AND COALESCE(payment_method,'debit') <> 'gift_card' GROUP BY category", (uid, sel or cur)):
         ms["v" if r["category"] in sav else "s"] += r["a"]
+    gift = db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE user_id=? AND substr(date,1,7)=? AND payment_method='gift_card'", (uid, sel or cur)).fetchone()[0]
     months, m = [], start
     while m < cur:
         if m in spent:
@@ -157,7 +162,7 @@ def _person(db, uid: int, cur: str, sel: str = "") -> dict:
     last = months[-3:]
     return {"username": _username(db, uid), "cash": cash, "invested": inv, "total": cash + inv,
             "avg_monthly": sum(last) / len(last) if last else 0.0, "months_counted": len(months), "income_used": income,
-            "month_spent": ms["s"], "month_to_savings": ms["v"], "goal_alloc": alloc}
+            "month_spent": ms["s"], "month_to_savings": ms["v"], "goal_alloc": alloc, "month_gift": gift}
 
 
 @bp.get("/api/house")
