@@ -37,7 +37,7 @@
   PIC.ready = PIC.refresh();
   // ---- Site-file check: warn if any front-end file didn't load (e.g. forgotten in the static folder) ----
   setTimeout(() => {
-    const miss = ["expenses", "overview", "goals", "cards", "calendar", "giftcards", "portfolio"].filter((m) => !(window.__mods || {})[m]); if (!miss.length) return;
+    const miss = ["expenses", "overview", "goals", "cards", "calendar", "giftcards", "portfolio", "reports"].filter((m) => !(window.__mods || {})[m]); if (!miss.length) return;
     const b = document.createElement("div"); b.id = "files-banner"; b.className = "deploy-warn";
     b.innerHTML = `⚠ Some site files didn't load: <b>${miss.map((m) => m + ".js").join(", ")}</b>. Upload them (and index.html) into the <b>static</b> folder, then redeploy and hard-refresh. <button type="button" aria-label="Dismiss">✕</button>`;
     b.querySelector("button").onclick = () => b.remove(); bn().appendChild(b);
@@ -67,7 +67,7 @@
     const more = document.createElement("button"), sheet = document.createElement("div");
     more.type = "button"; more.className = "bottom-nav-btn"; more.innerHTML = "☰<span>More</span>"; nav.appendChild(more);
     sheet.className = "more-sheet"; document.body.appendChild(sheet);
-    [["dashboard", "📈 Charts"], ["investing", "💼 Investing"]].forEach(([t, l]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = l;
+    [["investing", "💼 Investing"]].forEach(([t, l]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = l;
       b.onclick = () => { $(`.tab[data-tab="${t}"]`).click(); sheet.classList.remove("open"); }; sheet.appendChild(b); });
     more.onclick = (e) => { e.stopPropagation(); sheet.classList.toggle("open"); }; document.addEventListener("click", () => sheet.classList.remove("open"));
   }

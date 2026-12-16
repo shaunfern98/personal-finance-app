@@ -64,8 +64,7 @@
       <div class="ov-charts" style="grid-template-columns:1fr 1fr"><section class="card"><h2>How you paid this month</h2>${bar(pm)}</section><section class="card"><h2>Credit card spend this month</h2>${bar(cd)}</section></div>
       ${subsHtml}<section class="card"><h2>Debt payoff</h2>${debtHtml}</section></div>`;
   }
-  $("#reports-root").addEventListener("click", (e) => { if (e.target.dataset.r) { range = e.target.dataset.r; reports(); } });
-  document.querySelectorAll('[data-tab="reports"]').forEach((b) => b.addEventListener("click", reports));
+  // Reports tab is rendered by reports.js
 
   // ---- Investing tab ----
   async function investing() {
