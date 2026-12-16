@@ -1,3 +1,4 @@
+(window.__mods = window.__mods || {}).calendar = 1;
 // Overview calendar: card due dates (live from your cards), your events, goal dates + iPhone subscription. Mounts into #cal-slot rendered by ui.js.
 (() => {
   const $ = (s) => document.querySelector(s), esc = (s) => escapeHtml(String(s ?? ""));
@@ -15,7 +16,7 @@
     const first = new Date(view), start = new Date(first); start.setDate(1 - first.getDay());
     const end = new Date(start); end.setDate(start.getDate() + 41); const t = new Date(), up = new Date(t); up.setDate(t.getDate() + 45);
     const from = start < t ? start : t, to = end > up ? end : up;
-    try { const r = await api(`/api/calendar/events?from=${iso(from)}&to=${iso(to)}`); items = r.items; partner = r.partner; } catch (e) { root.innerHTML = `<p class="muted">Could not load the calendar: ${esc(e.message)}</p>`; return; }
+    try { const r = await api(`/api/calendar/events?from=${iso(from)}&to=${iso(to)}`); items = r.items; partner = r.partner; } catch (e) { root.innerHTML = `<h2>Calendar</h2><p class="muted">The calendar couldn't load: ${esc(String(e.message).slice(0, 160))}. If you just updated the site, the server files (app.py, cards.py, house.py, goals.py) may not be deployed yet — see the warning at the top of the page.</p>`; return; }
     render(start);
   }
   const label = (i) => (i.kind === "card" ? `${i.title}${i.amount != null ? " · " + money(i.amount) : ""}${i.paid ? " ✓" : ""}` : i.title);

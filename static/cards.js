@@ -1,3 +1,4 @@
+(window.__mods = window.__mods || {}).cards = 1;
 // Credit cards visual on the Expenses tab: photo, owed balance, due date, monthly spend. Re-renders whenever expenses reload.
 (() => {
   const $ = (s) => document.querySelector(s), esc = (s) => escapeHtml(String(s ?? ""));
@@ -10,7 +11,7 @@
   const HUE = { Visa: 218, Mastercard: 18, Amex: 165, Other: 270 };
   const fmtDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-CA", { month: "short", day: "numeric" });
 
-  async function load() { try { C = await api("/api/cards/overview"); } catch (e) { return; } render(); window.dispatchEvent(new Event("cardschanged")); }
+  async function load() { try { C = await api("/api/cards/overview"); } catch (e) { sec.innerHTML = '<section class="card"><h2>Credit cards</h2><p class="muted">Couldn\'t load your cards — the server may be missing the latest update (see the warning at the top of the page).</p></section>'; return; } render(); window.dispatchEvent(new Event("cardschanged")); }
   function chip(c) {
     if (!c.due_date) return `<span class="cc-chip">${c.own && !ro() ? "Set your due date" : "No due date set"}</span>`;
     if (c.overdue) return `<span class="cc-chip bad">Overdue by ${-c.due_in} day${c.due_in === -1 ? "" : "s"}</span>`;

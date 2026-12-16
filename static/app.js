@@ -109,7 +109,8 @@ async function api(path, opts = {}) {
     throw new Error("unauthorized");
   }
   if (!res.ok) {
-    const err = (data && data.error) || res.statusText || "Request failed";
+    let err = (data && data.error) || res.statusText || "Request failed";
+    if (/^\s*</.test(String(err))) err = "This feature isn't on the server yet (the update looks only partly deployed)";
     throw new Error(err);
   }
   return data;

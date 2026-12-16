@@ -1,3 +1,4 @@
+(window.__mods = window.__mods || {}).goals = 1;
 // Goals tab: savings goals with photos, shared goals, contributions. Mounts above the House fund. Uses app.js globals api(), escapeHtml().
 (() => {
   const $ = (s) => document.querySelector(s), esc = (s) => escapeHtml(String(s ?? ""));
@@ -5,11 +6,11 @@
   const call = (p, m, b) => api(p, { method: m, body: b ? JSON.stringify(b) : undefined });
   const panel = $("#panel-savings"), root = document.createElement("section"); root.id = "goals-root"; panel.prepend(root);
   const dlg = document.createElement("dialog"); dlg.id = "goal-dlg"; document.body.appendChild(dlg);
-  let G = [], partner = false, showDone = false, file = null;
+  let G = [], partner = false, showDone = false, file = null, unassigned = null;
   const ro = () => !!$("#view-banner");
 
   async function load() {
-    try { const r = await api("/api/goals"); G = r.goals; partner = r.partner; } catch (e) { root.innerHTML = `<p class="muted">Could not load goals: ${esc(e.message)}</p>`; return; }
+    try { const r = await api("/api/goals"); G = r.goals; partner = r.partner; const hh = await api("/api/house").catch(() => null), mp = hh && hh.people.find((p) => p.id === hh.me); unassigned = mp ? Math.max(mp.cash, 0) : null; } catch (e) { root.innerHTML = `<p class="muted">Could not load goals: ${esc(e.message)}</p>`; return; }
     render();
   }
   function pace(g) {
@@ -33,7 +34,7 @@
   }
   function render() {
     const act = G.filter((g) => !g.completed), done = G.filter((g) => g.completed), tot = act.reduce((t, g) => t + g.saved, 0);
-    root.innerHTML = `<div class="goals-head"><div><h2>Goals</h2><p class="muted">${act.length ? `${money(tot)} set aside across ${act.length} goal${act.length > 1 ? "s" : ""}. Money you add comes out of your house fund's cash savings, so nothing is counted twice.` : "Save toward things like winter tires or a trip — each goal gets its own progress, date and photo."}</p></div>${ro() ? "" : '<button class="btn btn-primary" data-a="new">＋ New goal</button>'}</div>
+    root.innerHTML = `<div class="goals-head"><div><h2>Goals</h2><p class="muted">${act.length ? `${money(tot)} set aside across ${act.length} goal${act.length > 1 ? "s" : ""}. Money you add comes out of your house fund's cash savings, so nothing is counted twice.` : "Save toward things like winter tires or a trip — each goal gets its own progress, date and photo."}</p>${unassigned != null ? `<p class="muted">💰 Cash savings not assigned to a goal: <b>${money(unassigned)}</b></p>` : ""}</div>${ro() ? "" : '<button class="btn btn-primary" data-a="new">＋ New goal</button>'}</div>
       ${act.length ? `<div class="goal-grid">${act.map(card).join("")}</div>` : ro() ? "" : `<div class="goal-empty"><p>Start with an idea:</p><div class="chips"><button data-a="new" data-pre="🛞|Winter tires|2000">🛞 Winter tires</button><button data-a="new" data-pre="✈️|Japan trip|8000">✈️ Japan trip</button><button data-a="new" data-pre="🎯||">🎯 Something else</button></div></div>`}
       ${done.length ? `<button class="btn btn-ghost btn-sm" data-a="toggle">${showDone ? "Hide" : "Show"} completed (${done.length})</button>${showDone ? `<div class="goal-grid" style="margin-top:.8rem">${done.map(card).join("")}</div>` : ""}` : ""}`;
   }
@@ -69,5 +70,6 @@
     if (a === "new") goalForm(null, b.dataset.pre ? b.dataset.pre.split("|") : null); else if (a === "edit") goalForm(g); else if (a === "add") moneyForm(g, false); else if (a === "take") moneyForm(g, true);
     else if (a === "toggle") { showDone = !showDone; render(); } else if (a === "reopen") { await call(`/api/goals/${g.id}/complete`, "POST", { done: false }); load(); }
     else if (a === "done" && confirm("Mark as bought? Its money goes back to your house-fund cash. Log the purchase as a normal expense so your spending stays accurate.")) { await call(`/api/goals/${g.id}/complete`, "POST", { done: true }); load(); } });
+  window.__newGoal = (name, amt) => goalForm(null, ["🎯", name || "", amt || ""]);
   document.querySelectorAll('[data-tab="savings"]').forEach((b) => b.addEventListener("click", load)); load();
 })();
