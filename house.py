@@ -312,10 +312,10 @@ def household_transactions():
         return jsonify({"items": []})
     q = ",".join("?" * len(ids))
     rows = db.execute(
-        f"SELECT t.*, u.username AS owner FROM transactions t JOIN users u ON u.id = t.user_id "
+        f"SELECT t.*, u.username AS owner, (SELECT gift_card_id FROM gift_card_links WHERE transaction_id = t.id) AS gift_card_id FROM transactions t JOIN users u ON u.id = t.user_id "
         f"WHERE t.user_id IN ({q}) AND substr(t.date,1,7)=? ORDER BY t.date DESC, t.id DESC", ids + [month]).fetchall()
     keys = ("id", "amount", "date", "category", "cost_type", "purchase", "note", "payment_method", "credit_card")
-    return jsonify({"items": [dict({k: r[k] for k in keys}, is_recurring=bool(r["is_recurring"]), owner=r["owner"], own=r["user_id"] == me) for r in rows]})
+    return jsonify({"items": [dict({k: r[k] for k in keys}, is_recurring=bool(r["is_recurring"]), owner=r["owner"], own=r["user_id"] == me, gift_card_id=r["gift_card_id"]) for r in rows]})
 
 
 # ---- profile photos: 'avatar' (one per person) and 'couple' (shared once linked) ----

@@ -133,3 +133,34 @@ def giftcard_spend():
     db.commit()
     left = round(c["balance"] - gift_part, 2)
     return jsonify({"ok": True, "parts": parts, "card": row["name"], "balance_after": left, "used_up": left <= EPS})
+
+
+@bp.post("/api/transactions/<int:tid>/payment")
+def change_payment(tid: int):
+    """Change how an existing expense was paid (debit / credit card / gift card / cash) without deleting and re-entering it."""
+    d, db, me = request.get_json(silent=True) or {}, _db(), g.real_uid
+    tx = db.execute("SELECT id, amount FROM transactions WHERE id=? AND user_id=?", (tid, me)).fetchone()
+    if not tx:
+        return jsonify({"error": "Expense not found"}), 404
+    method = d.get("method")
+    if method not in ("debit", "credit", "cash", "gift_card"):
+        return jsonify({"error": "Choose debit, credit card, gift card or cash"}), 400
+    if method == "gift_card":
+        row = db.execute("SELECT * FROM gift_cards WHERE id=? AND user_id=?", (d.get("gift_card_id"), me)).fetchone()
+        if not row or row["voided_at"]:
+            return jsonify({"error": "Pick one of your gift cards that is still valid"}), 400
+        linked = db.execute("SELECT gift_card_id FROM gift_card_links WHERE transaction_id=?", (tid,)).fetchone()
+        avail = _card(db, row, date.today())["balance"] + (tx["amount"] if linked and linked[0] == row["id"] else 0)
+        if tx["amount"] > avail + EPS:
+            return jsonify({"error": f"{row['name']} only has ${avail:,.2f} left, and this expense is ${tx['amount']:,.2f}"}), 400
+        db.execute("DELETE FROM gift_card_links WHERE transaction_id=?", (tid,))
+        db.execute("INSERT INTO gift_card_links (transaction_id, gift_card_id) VALUES (?,?)", (tid, row["id"]))
+        db.execute("UPDATE transactions SET payment_method='gift_card', credit_card=? WHERE id=?", (row["name"], tid))
+    else:
+        cc = str(d.get("credit_card") or "").strip() if method == "credit" else ""
+        if cc and not db.execute("SELECT 1 FROM credit_cards WHERE user_id=? AND nickname=?", (me, cc)).fetchone():
+            return jsonify({"error": "That credit card isn't in your list"}), 400
+        db.execute("DELETE FROM gift_card_links WHERE transaction_id=?", (tid,))  # frees up any gift card this expense was using
+        db.execute("UPDATE transactions SET payment_method=?, credit_card=? WHERE id=?", (method, cc or None, tid))
+    db.commit()
+    return jsonify({"ok": True})

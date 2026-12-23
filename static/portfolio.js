@@ -1,10 +1,9 @@
-(window.__mods = window.__mods || {}).portfolio = 1;
 // Investing tab: holdings per account with live (delayed) prices, portfolio value, day change, allocation. Replaces the simple version in more.js.
 (() => {
   const $ = (s) => document.querySelector(s), esc = (s) => escapeHtml(String(s ?? ""));
   const money = (v, d = 0) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: d }).format(Number(v) || 0);
   const call = (p, m, b) => api(p, { method: m, body: b ? JSON.stringify(b) : undefined });
-  const panel = $("#panel-investing"), root = $("#investing-root"); const hue = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7); let H = null, D = null, chart = null, note = "", busy = false;
+  const panel = $("#panel-investing"), root = $("#investing-root"); let H = null, D = null, chart = null, note = "", busy = false;
   const cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "muted"), sign = (v, f) => (v > 0 ? "+" : v < 0 ? "−" : "") + f(Math.abs(v));
 
   async function load() {
@@ -37,7 +36,7 @@
     if (chart) chart.destroy(); chart = null; if (!window.Chart) return;
     const top = hold.filter((h) => h.value).sort((a, b) => b.value - a.value), labels = top.slice(0, 7).map((h) => h.symbol), data = top.slice(0, 7).map((h) => h.value), rest = top.slice(7).reduce((t, h) => t + h.value, 0);
     if (rest) { labels.push("Other"); data.push(rest); } if (cash) { labels.push("Cash"); data.push(cash); } if (!data.length) return;
-    chart = new Chart($("#ph-chart"), { type: "doughnut", data: { labels, datasets: [{ data, backgroundColor: labels.map((l) => (l === "Cash" ? "#7f8ea3" : l === "Other" ? "#566176" : `hsl(${hue(l)} 60% 55%)`)), borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "right", labels: { color: getComputedStyle(document.body).getPropertyValue("--muted"), boxWidth: 10, usePointStyle: true } }, tooltip: { callbacks: { label: (c) => c.label + ": " + money(c.parsed) } } } } });
+    chart = new Chart($("#ph-chart"), { type: "doughnut", data: { labels, datasets: [{ data, borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "right", labels: { color: getComputedStyle(document.body).getPropertyValue("--muted"), boxWidth: 10, usePointStyle: true } }, tooltip: { callbacks: { label: (c) => c.label + ": " + money(c.parsed) } } } } });
   }
   let t0; root.addEventListener("input", (e) => { if (!e.target.classList.contains("ph-sym")) return; clearTimeout(t0); const f = e.target.closest(".ph-form"), hint = f.querySelector(".ph-hint"), s = e.target.value.trim();
     if (s.length < 1) { hint.textContent = ""; return; } t0 = setTimeout(async () => { try { const q = await api("/api/quote?symbol=" + encodeURIComponent(s)); hint.className = "ph-hint pos"; hint.textContent = `${q.name} — ${q.price.toLocaleString("en-CA", { maximumFractionDigits: 2 })} ${q.currency}`; } catch (er) { hint.className = "ph-hint neg"; hint.textContent = er.message; } }, 500); });

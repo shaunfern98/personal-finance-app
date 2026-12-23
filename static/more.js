@@ -50,11 +50,6 @@
     // payment methods this month
     const cm = data[n - 1], pm = {}, cd = {}; cm.forEach((t) => { pm[t.payment_method] = (pm[t.payment_method] || 0) + t.amount; if (t.payment_method === "credit") cd[t.credit_card || "No card"] = (cd[t.credit_card || "No card"] || 0) + t.amount; });
     const bar = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div style="margin:.4rem 0"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><b>${money(v)}</b></div><div style="height:8px;border-radius:99px;background:var(--stroke)"><div style="height:8px;border-radius:99px;width:${Math.round(v / Math.max(...Object.values(o)) * 100)}%;background:var(--accent)"></div></div></div>`).join("") || '<p class="muted">Nothing this month.</p>';
-    const norm = (x) => (x || "").toLowerCase().replace(/[0-9#*]+/g, "").replace(/\s+/g, " ").trim(), grp = {};
-    data.forEach((arr, i) => arr.forEach((t) => { const k = norm(t.purchase || t.category); if (!k) return; const g2 = (grp[k] = grp[k] || { name: t.purchase || t.category, cat: t.category, mo: {} }); g2.mo[ms[i]] = (g2.mo[ms[i]] || 0) + t.amount; }));
-    const subs = Object.values(grp).map((g2) => { const v = Object.values(g2.mo), a = v.reduce((x, y) => x + y, 0) / v.length; return { ...g2, n: v.length, avg: a, steady: v.every((x) => Math.abs(x - a) <= a * 0.15 + 1) }; }).filter((g2) => g2.n >= 3 && g2.steady && g2.avg >= 5).sort((a, b) => b.avg - a.avg).slice(0, 12);
-    const subTot = subs.reduce((t, g2) => t + g2.avg, 0);
-    const subsHtml = `<section class="card"><h2>🔁 Recurring charges</h2>${subs.length ? `<p class="muted">Charges that show up about the same every month — about <b>${money(subTot)}/month</b> (${money(subTot * 12)}/year)${income > 0 ? `, ${Math.round(subTot / income * 100)}% of your take-home` : ""}. Worth a quick review: anything you no longer use is money back.</p><div class="table-wrap"><table class="mx"><thead><tr><th>Charge</th><th>Category</th><th>Per month</th><th>Per year</th><th>Seen</th></tr></thead><tbody>${subs.map((g2) => `<tr><td>${esc(g2.name)}</td><td>${esc(g2.cat)}</td><td>${money(g2.avg)}</td><td>${money(g2.avg * 12)}</td><td>${g2.n} mo</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">Not enough history yet — once a charge repeats for 3 months it shows up here.</p>'}</section>`;
     root.innerHTML = `<div class="rp"><div class="seg"><button data-r="6" class="${range === "6" ? "on" : ""}">Last 6 months</button><button data-r="y" class="${range === "y" ? "on" : ""}">This year</button></div>
       <div class="ins-row"><div class="ins-tile"><span class="muted">Total spent</span><strong>${money(spend.reduce((a, b) => a + b, 0))}</strong><small>${ms.length} months</small></div>
       <div class="ins-tile"><span class="muted">Average / month</span><strong>${money(done.length ? done.reduce((a, b) => a + b, 0) / done.length : 0)}</strong></div>
@@ -62,9 +57,10 @@
       <div class="ins-tile"><span class="muted">Highest month</span><strong>${money(Math.max(...spend))}</strong><small>${ms[spend.indexOf(Math.max(...spend))]}</small></div></div>
       <section class="card"><h2>Category by month</h2>${matrix}</section>
       <div class="ov-charts" style="grid-template-columns:1fr 1fr"><section class="card"><h2>How you paid this month</h2>${bar(pm)}</section><section class="card"><h2>Credit card spend this month</h2>${bar(cd)}</section></div>
-      ${subsHtml}<section class="card"><h2>Debt payoff</h2>${debtHtml}</section></div>`;
+      <section class="card"><h2>Debt payoff</h2>${debtHtml}</section></div>`;
   }
-  // Reports tab is rendered by reports.js
+  $("#reports-root").addEventListener("click", (e) => { if (e.target.dataset.r) { range = e.target.dataset.r; reports(); } });
+  document.querySelectorAll('[data-tab="reports"]').forEach((b) => b.addEventListener("click", reports));
 
   // ---- Investing tab ----
   async function investing() {

@@ -1249,6 +1249,43 @@ def delete_recurring_expense(expense_id: int) -> Response:
     return jsonify({"ok": True})
 
 
+@app.put("/api/recurring-expenses/<int:expense_id>")
+def update_recurring_expense(expense_id: int) -> Response:
+    """Edit a recurring expense. apply_to="future" (default) leaves past payments untouched and rewrites today-onward;
+    apply_to="all" rewrites every generated payment."""
+    data = request.get_json(silent=True) or {}
+    err = _validate_recurring_body(data)
+    if err:
+        return jsonify({"error": err}), 400
+    uid = g.uid
+    db = get_db()
+    if not db.execute("SELECT 1 FROM recurring_expenses WHERE id = ? AND user_id = ?", (expense_id, uid)).fetchone():
+        return jsonify({"error": "not found"}), 404
+    day_of_month = int(data.get("day_of_month") or str(data["start_date"])[-2:])
+    db.execute(
+        "UPDATE recurring_expenses SET name=?, amount=?, category=?, cost_type=?, start_date=?, end_date=?, frequency=?, day_of_month=? WHERE id=? AND user_id=?",
+        (data["name"].strip(), float(data["amount"]), data["category"], data["cost_type"], data["start_date"], data["end_date"], data["frequency"], day_of_month, expense_id, uid),
+    )
+    dates = _generate_transaction_dates(data["start_date"], data["end_date"], data["frequency"], day_of_month)
+    if data.get("apply_to") == "all":
+        db.execute("DELETE FROM transactions WHERE recurring_expense_id = ? AND user_id = ?", (expense_id, uid))
+    else:
+        today = datetime.now().strftime("%Y-%m-%d")
+        db.execute("DELETE FROM transactions WHERE recurring_expense_id = ? AND user_id = ? AND date >= ?", (expense_id, uid, today))
+        dates = [d for d in dates if d >= today]
+    for d in dates:
+        db.execute(
+            """
+            INSERT INTO transactions (amount, date, category, cost_type, purchase, note, payment_method, credit_card, tags, is_recurring, recurring_expense_id, user_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (float(data["amount"]), d, data["category"], data["cost_type"], data["name"].strip(), "Auto-generated from recurring expense", "debit", None, None, 1, expense_id, uid),
+        )
+    db.commit()
+    return jsonify({"id": expense_id, "name": data["name"].strip(), "amount": float(data["amount"]), "category": data["category"], "cost_type": data["cost_type"],
+                    "start_date": data["start_date"], "end_date": data["end_date"], "frequency": data["frequency"], "day_of_month": day_of_month, "regenerated": len(dates)})
+
+
 @app.post("/api/import/json")
 def import_json() -> Response:
     uid = g.uid
